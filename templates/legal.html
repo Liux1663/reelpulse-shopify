@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ app_name }} — {{ page_kind | title }}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 780px; margin: 40px auto; padding: 0 20px; color: #1f2937; line-height: 1.65; }
+    h1 { color: #065f46; }
+    code { background: #f3f4f6; padding: 2px 6px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>{{ app_name }} — {{ page_kind | title }}</h1>
+  {% if page_kind == "privacy" %}
+    <p><strong>Privacy-First, Zero Customer PII:</strong> {{ app_name }} only accesses Shopify product catalog data (<code>read_products</code>, <code>write_products</code>, <code>write_files</code>) to generate 9:16 vertical product videos and optionally attach them to your Shopify product media gallery.</p>
+    <p>We never request, read, or store customer names, email addresses, shipping addresses, or order histories.</p>
+    <p>Upon app uninstallation or a Shopify <code>shop/redact</code> compliance webhook, all stored shop tokens, product metadata, and rendered MP4 files are permanently deleted from our servers.</p>
+    <p>Privacy questions: <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>
+  {% elif page_kind == "terms" %}
+    <p>{{ app_name }} is billed exclusively through Shopify Managed App Pricing (Free, Growth $29/mo, and Pro Studio $79/mo with 7-day free trials). Merchants may cancel anytime inside Shopify Admin.</p>
+    <p>Merchants retain 100% commercial usage rights to all rendered product videos created for their Shopify store.</p>
+  {% else %}
+    <p>Need help with {{ app_name }}, custom video templates, or your Pro Studio commercial brief?</p>
+    <p>Email our support team directly at <a href="mailto:{{ support_email }}">{{ support_email }}</a> (typical response time: under 12 hours).</p>
+  {% endif %}
+</body>
+</html>

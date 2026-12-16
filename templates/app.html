@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="shopify-api-key" content="{{ shopify_api_key }}" />
+  <title>{{ app_name }}</title>
+  <script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>
+  <style>
+    :root {
+      --p-bg: #f6f6f7;
+      --p-card: #ffffff;
+      --p-border: #e1e3e5;
+      --p-text: #202223;
+      --p-subdued: #6d7175;
+      --p-primary: #008060;
+      --p-primary-hover: #006e52;
+      --p-accent-bg: #ecfdf5;
+      --p-accent-fg: #065f46;
+      --p-warn-bg: #fef3c7;
+      --p-warn-fg: #92400e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--p-bg);
+      color: var(--p-text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 20px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; background: var(--p-accent-bg); color: var(--p-accent-fg);
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      border: 1px solid var(--p-border); background: #fff; color: var(--p-text);
+      padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 13px;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .btn:hover { background: #f1f2f3; }
+    .btn-primary { background: var(--p-primary); border-color: var(--p-primary); color: #fff; }
+    .btn-primary:hover { background: var(--p-primary-hover); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .card {
+      background: var(--p-card); border: 1px solid var(--p-border);
+      border-radius: 12px; padding: 16px;
+    }
+    .kpi-lbl { font-size: 12px; font-weight: 600; color: var(--p-subdued); text-transform: uppercase; }
+    .kpi-val { font-size: 26px; font-weight: 700; margin: 4px 0 2px; }
+    .kpi-sub { font-size: 12px; color: var(--p-subdued); }
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; margin-bottom: 18px; }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--p-subdued); margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--p-border);
+      border-radius: 8px; font-size: 13px; font-family: inherit;
+    }
+    .preview-box {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 360px; background: #111827; border-radius: 12px; padding: 14px; color: #e5e7eb;
+    }
+    .preview-box video {
+      max-height: 360px; border-radius: 10px; background: #000;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #f1f2f3; font-size: 13px; }
+    th { font-size: 11px; text-transform: uppercase; color: var(--p-subdued); }
+    .banner {
+      background: var(--p-warn-bg); color: var(--p-warn-fg);
+      border: 1px solid #fcd34d; border-radius: 10px; padding: 12px 14px;
+      margin-bottom: 14px; display: none; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 18px; right: 18px; background: #111827; color: #fff;
+      padding: 10px 16px; border-radius: 8px; font-size: 13px; display: none; z-index: 99;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <h1>{{ app_name }}</h1>
+        <span class="badge" id="planBadge">Free Plan</span>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnLoadDemo" onclick="loadDemo()">Load Demo Catalog</button>
+        <button class="btn btn-primary" id="btnSync" onclick="syncProducts()">Sync Live Catalog</button>
+        <button class="btn" onclick="openPricing()">Manage Plan</button>
+      </div>
+    </div>
+
+    <div class="banner" id="upgradeBanner">
+      <span id="upgradeMsg">You reached your Free monthly limit. Upgrade via Shopify Managed Pricing for unlimited 9:16 Reels.</span>
+      <button class="btn btn-primary btn-sm" onclick="openPricing()">Upgrade Plan</button>
+    </div>
+
+    <div class="kpis">
+      <div class="card">
+        <div class="kpi-lbl">Catalog Synced</div>
+        <div class="kpi-val" id="kpiProducts">0</div>
+        <div class="kpi-sub">Shopify products ready</div>
+      </div>
+      <div class="card">
+        <div class="kpi-lbl">9:16 Reels Rendered</div>
+        <div class="kpi-val" id="kpiReels">0</div>
+        <div class="kpi-sub" id="kpiQuota">0 / {{ free_limit }} free this month</div>
+      </div>
+      <div class="card">
+        <div class="kpi-lbl">Published to Store</div>
+        <div class="kpi-val" id="kpiPublished">0</div>
+        <div class="kpi-sub">Via Shopify productCreateMedia</div>
+      </div>
+      <div class="card">
+        <div class="kpi-lbl">Pro Studio Briefs</div>
+        <div class="kpi-val" id="kpiBriefs">0</div>
+        <div class="kpi-sub">Bespoke cinematic AI ads</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2 style="margin:0 0 8px;font-size:16px;">1-Click 9:16 Product Reel Studio</h2>
+        <p style="margin:0 0 10px;color:var(--p-subdued);font-size:13px;">
+          Pick any synced Shopify product and render a ready-to-post 9:16 vertical MP4 for TikTok, Instagram Reels, or Shopify Product Media in seconds.
+        </p>
+
+        <label for="selProduct">Shopify Product</label>
+        <select id="selProduct"></select>
+
+        <label for="selTemplate">Video Style Template</label>
+        <select id="selTemplate">
+          <option value="luxury">Luxury Editorial (Gold Accent)</option>
+          <option value="viral_hook">TikTok / Reels Hook (Emerald High-Contrast)</option>
+          <option value="promo">Conversion Drop Promo (Warm Orange)</option>
+        </select>
+
+        <label for="inpHook">Opening Scroll-Stop Hook (Optional)</label>
+        <input id="inpHook" placeholder="e.g. Crafted to stop the scroll." maxlength="80" />
+
+        <label for="inpCta">End-Card Call to Action</label>
+        <input id="inpCta" value="Shop Now" maxlength="40" />
+
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" id="btnRender" onclick="renderReel()">Render 9:16 Reel</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 8px;font-size:16px;">Live 9:16 Reel Preview</h2>
+        <div class="preview-box" id="previewBox">
+          <div style="text-align:center;color:#9ca3af;font-size:13px;">
+            Sync your catalog and click <strong>Render 9:16 Reel</strong> to preview your vertical MP4 ad here.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px;">
+      <h2 style="margin:0 0 8px;font-size:16px;">Rendered Reels Library</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Template</th>
+            <th>Size</th>
+            <th>Shopify Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="reelsTbody">
+          <tr><td colspan="5" style="color:var(--p-subdued);">No reels rendered yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+          <h2 style="margin:0;font-size:16px;">Pro Studio ($79/mo) — Bespoke Cinematic AI Commercials</h2>
+          <p style="margin:4px 0 0;color:var(--p-subdued);font-size:13px;">
+            Need photorealistic macro motion &amp; native ASMR sound design? Pro Studio members get 4 custom-crafted 1080p commercial reels/month delivered in 48 hours.
+          </p>
+        </div>
+        <button class="btn" onclick="openPricing()">View Plans</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
+        <div>
+          <label for="briefProduct">Product Name</label>
+          <input id="briefProduct" placeholder="Flagship SKU title" />
+        </div>
+        <div>
+          <label for="briefEmail">Delivery Email</label>
+          <input id="briefEmail" placeholder="team@yourbrand.com" />
+        </div>
+      </div>
+      <label for="briefNotes">Creative Direction / ASMR &amp; Angle Notes</label>
+      <textarea id="briefNotes" rows="2" placeholder="Describe target platform (TikTok / Meta / PDP) and visual vibe..."></textarea>
+      <div style="margin-top:10px;">
+        <button class="btn btn-primary btn-sm" onclick="submitBrief()">Submit Studio Brief</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const ROOT_PATH = {{ root_path | tojson }};
+    const LOCAL_DEV = {{ local_dev | tojson }};
+    let CURRENT_PRICING_URL = "https://admin.shopify.com";
+
+    function toast(msg) {
+      if (window.shopify && window.shopify.toast && typeof window.shopify.toast.show === "function") {
+        window.shopify.toast.show(msg);
+        return;
+      }
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 3500);
+    }
+
+    async function getSessionToken() {
+      if (LOCAL_DEV) return "local-dev-token";
+      if (window.shopify && typeof window.shopify.idToken === "function") {
+        return await window.shopify.idToken();
+      }
+      const qp = new URLSearchParams(window.location.search).get("id_token");
+      return qp || "";
+    }
+
+    async function apiFetch(path, opts = {}) {
+      const token = await getSessionToken();
+      const headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+      if (token) {
+        headers["Authorization"] = "Bearer " + token;
+        headers["X-Shopify-Session-Token"] = token;
+      }
+      const resp = await fetch(ROOT_PATH + path, Object.assign({}, opts, { headers }));
+      const data = await resp.json().catch(() => ({}));
+      if (resp.status === 402 && data.detail) {
+        const msg = data.detail.message || "Upgrade required.";
+        if (data.detail.pricing_url) CURRENT_PRICING_URL = data.detail.pricing_url;
+        document.getElementById("upgradeMsg").textContent = msg;
+        document.getElementById("upgradeBanner").style.display = "flex";
+        throw new Error(msg);
+      }
+      if (!resp.ok) {
+        throw new Error((data.detail && data.detail.message) || data.detail || ("HTTP " + resp.status));
+      }
+      return data;
+    }
+
+    function openPricing() {
+      if (window.open) window.open(CURRENT_PRICING_URL, "_top");
+      else window.top.location.href = CURRENT_PRICING_URL;
+    }
+
+    function showPreview(mediaToken, title) {
+      const url = ROOT_PATH + "/media/" + mediaToken + ".mp4";
+      document.getElementById("previewBox").innerHTML =
+        `<video controls autoplay loop muted playsinline src="${url}"></video>` +
+        `<div style="margin-top:10px;font-size:12px;color:#d1d5db;">${title} (9:16 Vertical H.264 MP4)</div>`;
+    }
+
+    async function bootstrap() {
+      try {
+        const d = await apiFetch("/api/bootstrap");
+        CURRENT_PRICING_URL = d.plan.pricing_url || CURRENT_PRICING_URL;
+        document.getElementById("planBadge").textContent = d.plan.name + (d.plan.is_paid ? " · Active" : " Plan");
+        document.getElementById("kpiProducts").textContent = d.stats.products_count;
+        document.getElementById("kpiReels").textContent = d.stats.reels_rendered;
+        document.getElementById("kpiPublished").textContent = d.stats.published_to_shopify;
+        document.getElementById("kpiBriefs").textContent = d.stats.studio_briefs;
+        document.getElementById("kpiQuota").textContent = d.plan.is_paid
+          ? "Unlimited reels unlocked"
+          : `${d.plan.monthly_used} / ${d.plan.monthly_limit} free this month`;
+
+        const sel = document.getElementById("selProduct");
+        sel.innerHTML = "";
+        if (!d.products.length) {
+          sel.innerHTML = `<option value="">Click Sync Live Catalog or Load Demo Catalog first</option>`;
+        } else {
+          d.products.forEach(p => {
+            const opt = document.createElement("option");
+            opt.value = p.id;
+            opt.textContent = `${p.title} (${p.currency} ${p.price})`;
+            sel.appendChild(opt);
+          });
+        }
+
+        const tbody = document.getElementById("reelsTbody");
+        if (!d.reels.length) {
+          tbody.innerHTML = `<tr><td colspan="5" style="color:var(--p-subdued);">No reels rendered yet.</td></tr>`;
+        } else {
+          tbody.innerHTML = d.reels.map(r => `
+            <tr>
+              <td><strong>${r.product_title}</strong></td>
+              <td>${r.template_key}</td>
+              <td>${Math.round((r.file_size || 0) / 1024)} KB</td>
+              <td>${r.published_to_shopify ? '<span class="badge">Published</span>' : 'Ready'}</td>
+              <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-sm" onclick="showPreview('${r.media_token}', '${String(r.product_title).replace(/'/g, '')}')">Preview</button>
+                <a class="btn btn-sm" style="text-decoration:none;" href="${ROOT_PATH}/media/${r.media_token}.mp4" download>Download MP4</a>
+                <button class="btn btn-primary btn-sm" onclick="publishReel(${r.id})">Push to Shopify</button>
+              </td>
+            </tr>
+          `).join("");
+          showPreview(d.reels[0].media_token, d.reels[0].product_title);
+        }
+      } catch (e) {
+        toast("Init error: " + e.message);
+      }
+    }
+
+    async function loadDemo() {
+      try {
+        const res = await apiFetch("/api/products/load-demo", { method: "POST" });
+        toast(res.message);
+        await bootstrap();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function syncProducts() {
+      const btn = document.getElementById("btnSync");
+      btn.disabled = true;
+      try {
+        const res = await apiFetch("/api/products/sync", { method: "POST" });
+        toast(res.message);
+        await bootstrap();
+      } catch (e) { toast(e.message); }
+      finally { btn.disabled = false; }
+    }
+
+    async function renderReel() {
+      const pid = Number(document.getElementById("selProduct").value);
+      if (!pid) { toast("Sync your catalog or load demo products first."); return; }
+      const btn = document.getElementById("btnRender");
+      btn.disabled = true;
+      btn.textContent = "Rendering MP4...";
+      try {
+        const res = await apiFetch("/api/reels/render", {
+          method: "POST",
+          body: JSON.stringify({
+            product_id: pid,
+            template_key: document.getElementById("selTemplate").value,
+            hook_text: document.getElementById("inpHook").value,
+            cta_text: document.getElementById("inpCta").value || "Shop Now",
+          }),
+        });
+        toast(res.message);
+        await bootstrap();
+      } catch (e) { toast(e.message); }
+      finally { btn.disabled = false; btn.textContent = "Render 9:16 Reel"; }
+    }
+
+    async function publishReel(reelId) {
+      try {
+        const res = await apiFetch(`/api/reels/${reelId}/publish`, { method: "POST" });
+        toast(res.message);
+        await bootstrap();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function submitBrief() {
+      const title = document.getElementById("briefProduct").value.trim();
+      if (!title) { toast("Enter a product name first."); return; }
+      try {
+        const res = await apiFetch("/api/studio-brief", {
+          method: "POST",
+          body: JSON.stringify({
+            product_title: title,
+            contact_email: document.getElementById("briefEmail").value.trim(),
+            style_notes: document.getElementById("briefNotes").value.trim(),
+          }),
+        });
+        toast(res.message);
+        document.getElementById("briefProduct").value = "";
+        document.getElementById("briefNotes").value = "";
+        await bootstrap();
+      } catch (e) { toast(e.message); }
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+# Shopify CLI configuration for ReelPulse: AI Product Reels
+# Replace client_id with your new App Client ID from dev.shopify.com before running `shopify app deploy`
+
+client_id = "REPLACE_WITH_REELPULSE_CLIENT_ID"
+name = "ReelPulse: AI Product Reels"
+handle = "reelpulse-ai-product-reels"
+application_url = "https://reelpulse-shopify.onrender.com"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = false
+
+[access_scopes]
+scopes = "read_products,write_products,write_files"
+use_legacy_install_flow = false
+
+[auth]
+redirect_urls = [
+  "https://reelpulse-shopify.onrender.com/auth/callback"
+]
+
+[webhooks]
+api_version = "2026-01"
+
+  [[webhooks.subscriptions]]
+  compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
+  uri = "https://reelpulse-shopify.onrender.com/webhooks/compliance"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/uninstalled" ]
+  uri = "https://reelpulse-shopify.onrender.com/webhooks/app/uninstalled"
+
+[pos]
+embedded = false
