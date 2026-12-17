@@ -23,7 +23,7 @@ SHOPIFY_SCOPES = os.getenv(
 
 APP_NAME = os.getenv("REELPULSE_APP_NAME", "ReelPulse: AI Product Reels").strip()
 APP_HANDLE = os.getenv("REELPULSE_APP_HANDLE", "reelpulse-ai-product-reels").strip()
-APP_URL = os.getenv("REELPULSE_APP_URL", "https://reelpulse-shopify.onrender.com").rstrip("/")
+APP_URL = os.getenv("REELPULSE_APP_URL", "https://reelpulse-studio.onrender.com").rstrip("/")
 SUPPORT_EMAIL = os.getenv("REELPULSE_SUPPORT_EMAIL", "liux1663a@gmail.com").strip()
 
 # Shopify Managed Pricing limits
